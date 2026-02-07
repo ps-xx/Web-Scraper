@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Lightweight Web Scraper - Extract page title, description, OpenGraph data and more." />
+  <title>Web Scraper Tool</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['DM Sans', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          animation: {
+            'shimmer': 'shimmer 1.5s ease-in-out infinite',
+          },
+          keyframes: {
+            shimmer: {
+              '0%, 100%': { opacity: '0.4' },
+              '50%': { opacity: '0.8' },
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="min-h-screen bg-slate-50 dark:bg-slate-950 font-sans text-slate-800 dark:text-slate-200 transition-colors duration-300">
+  <!--
+    Credit in Code:
+    Name: Pablo.ejs
+    users: ps-xx
+    github: https://github.com/ps-xx
+  -->
+
+  <div class="min-h-screen flex flex-col">
+    <!-- Header -->
+    <header class="border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm sticky top-0 z-10">
+      <div class="max-w-4xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span class="text-2xl" aria-hidden="true">🔍</span>
+          <h1 class="text-xl font-semibold text-slate-900 dark:text-white">Web Scraper</h1>
+        </div>
+        <button
+          type="button"
+          id="theme-toggle"
+          class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900"
+          aria-label="Toggle dark mode"
+        >
+          <span id="theme-icon-light" class="hidden dark:block" aria-hidden="true">☀️</span>
+          <span id="theme-icon-dark" class="block dark:hidden" aria-hidden="true">🌙</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8">
+      <!-- URL Input Section -->
+      <section class="mb-8" aria-labelledby="input-heading">
+        <h2 id="input-heading" class="sr-only">Enter URL to scrape</h2>
+        <div class="flex flex-col sm:flex-row gap-3">
+          <label for="url-input" class="sr-only">Page URL</label>
+          <input
+            type="url"
+            id="url-input"
+            placeholder="https://example.com"
+            autocomplete="url"
+            class="flex-1 min-w-0 px-4 py-3.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 focus:outline-none transition-all font-mono text-sm"
+          />
+          <button
+            type="button"
+            id="scrape-btn"
+            class="px-6 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900 disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+          >
+            Scrape
+          </button>
+        </div>
+        <p id="url-error" class="mt-2 text-sm text-red-600 dark:text-red-400 hidden" role="alert"></p>
+      </section>
+
+      <!-- Loading Skeleton -->
+      <section id="skeleton-section" class="hidden mb-8" aria-live="polite" aria-busy="true">
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-white dark:bg-slate-900 shadow-lg">
+          <div class="h-48 sm:h-56 bg-slate-200 dark:bg-slate-800 skeleton-shimmer" aria-hidden="true"></div>
+          <div class="p-6 space-y-4">
+            <div class="h-6 w-3/4 bg-slate-200 dark:bg-slate-800 rounded skeleton-shimmer"></div>
+            <div class="h-4 w-full bg-slate-200 dark:bg-slate-800 rounded skeleton-shimmer"></div>
+            <div class="h-4 w-5/6 bg-slate-200 dark:bg-slate-800 rounded skeleton-shimmer"></div>
+            <div class="h-4 w-4/6 bg-slate-200 dark:bg-slate-800 rounded skeleton-shimmer"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Error Message -->
+      <section id="error-section" class="hidden mb-8" role="alert">
+        <div class="rounded-2xl border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/30 p-6 flex items-start gap-4">
+          <span class="text-2xl shrink-0" aria-hidden="true">⚠️</span>
+          <div>
+            <h3 class="font-semibold text-red-800 dark:text-red-200">Something went wrong</h3>
+            <p id="error-message" class="mt-1 text-sm text-red-700 dark:text-red-300"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Preview Card -->
+      <section id="preview-section" class="hidden mb-8" aria-labelledby="preview-heading">
+        <div class="flex items-center justify-between mb-4">
+          <h2 id="preview-heading" class="text-lg font-semibold text-slate-900 dark:text-white">Preview</h2>
+          <button
+            type="button"
+            id="export-btn"
+            class="px-4 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900 disabled:opacity-50"
+            aria-label="Download results as JSON"
+          >
+            Export JSON
+          </button>
+        </div>
+        <article id="preview-card" class="rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-white dark:bg-slate-900 shadow-lg">
+          <div id="preview-image-wrap" class="hidden">
+            <img id="preview-image" src="" alt="" class="w-full h-48 sm:h-56 object-cover bg-slate-100 dark:bg-slate-800" />
+          </div>
+          <div class="p-6">
+            <h3 id="preview-title" class="text-xl font-semibold text-slate-900 dark:text-white mb-2"></h3>
+            <p id="preview-description" class="text-slate-600 dark:text-slate-400 text-sm leading-relaxed mb-4"></p>
+            <a id="preview-url" href="#" target="_blank" rel="noopener noreferrer" class="text-sm text-amber-600 dark:text-amber-400 hover:underline font-mono break-all"></a>
+          </div>
+        </article>
+      </section>
+
+      <!-- List View (links / images) -->
+      <section id="list-section" class="hidden" aria-labelledby="list-heading">
+        <div class="flex items-center justify-between mb-4">
+          <h2 id="list-heading" class="text-lg font-semibold text-slate-900 dark:text-white">Found Items</h2>
+          <label for="list-search" class="sr-only">Search list</label>
+          <input
+            type="search"
+            id="list-search"
+            placeholder="Search..."
+            class="w-48 sm:w-56 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 focus:outline-none"
+            aria-label="Search list"
+          />
+        </div>
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-white dark:bg-slate-900 shadow-lg overflow-x-auto">
+          <table class="w-full text-sm" role="table">
+            <thead>
+              <tr class="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50">
+                <th scope="col" class="text-left px-4 py-3 font-medium text-slate-700 dark:text-slate-300">#</th>
+                <th scope="col" class="text-left px-4 py-3 font-medium text-slate-700 dark:text-slate-300">Type</th>
+                <th scope="col" class="text-left px-4 py-3 font-medium text-slate-700 dark:text-slate-300">URL / Text</th>
+              </tr>
+            </thead>
+            <tbody id="list-tbody">
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-t border-slate-200 dark:border-slate-800 py-4 text-center text-sm text-slate-500 dark:text-slate-400">
+      <p>Web Scraper · Credit: <a href="https://github.com/ps-xx" target="_blank" rel="noopener noreferrer" class="text-amber-600 dark:text-amber-400 hover:underline">Pablo.ejs (ps-xx)</a></p>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
